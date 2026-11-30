@@ -12,7 +12,7 @@ st.set_page_config(page_title="도수치료 정책 영향 분석 Agent", page_ic
 st.title("도수치료 관리급여 변화 분석 AI Agent")
 st.caption("환자 의료비 · 의료기관 운영 · 물리치료 시장 | 제도 전환 기준일: 2026년 7월 1일")
 
-st.info("이 대시보드는 공개된 집계자료를 분석합니다. 실제 관측자료가 연결되기 전에는 실증 결과를 표시하지 않습니다.")
+st.info("현재 연결된 자료는 2025년 연간 도수치료(MX122) 기준선입니다. 2026년 7월 제도 시행 후 자료는 아직 포함되지 않았으며, 청구금액은 환자 실부담금과 다릅니다.")
 if not DATA.exists():
     st.warning("아직 분석 데이터가 없습니다. docs/data_sources.md의 안내에 따라 HIRA CSV 원자료를 data/raw/에 업로드하세요.")
     st.subheader("분석할 핵심 질문")
@@ -34,6 +34,10 @@ else:
             else ("before" if m < POLICY_DATE else "from_policy")
             for p, m in zip(df["period"], df["month"])
         ]
+        dimension_options = sorted(df["dimension"].dropna().unique().tolist()) if "dimension" in df else []
+        if dimension_options:
+            selected_dimension = st.selectbox("자료 구분", dimension_options)
+            df = df[df["dimension"] == selected_dimension]
         metric_options = sorted(df["metric"].dropna().unique().tolist())
         selected = st.selectbox("분석 지표", metric_options)
         view = df[df["metric"] == selected].copy()
@@ -51,9 +55,9 @@ else:
                 view = view[view["provider_type"].astype(str) == provider]
 
         st.metric("관측 데이터 수", f"{len(view):,}")
-        trend = view.groupby("period", as_index=False)["value"].mean()
+        trend = view.groupby("period", as_index=False)["value"].sum() if selected in ["patients", "claim_cases", "procedure_volume", "claimed_amount"] else view.groupby("period", as_index=False)["value"].mean()
         if len(trend) > 1:
-            fig = px.line(trend, x="period", y="value", markers=True, title=f"{selected} 기간별 평균")
+            fig = px.line(trend, x="period", y="value", markers=True, title=f"{selected} 기간별 합계")
             fig.add_vline(x="2026-07", line_dash="dash", annotation_text="관리급여 시행")
             st.plotly_chart(fig, use_container_width=True)
         st.subheader("시행 전후 비교")
@@ -64,7 +68,7 @@ else:
         c1.metric("시행 전 평균", f"{before.mean():,.2f}" if len(before) else "자료 없음")
         c2.metric("시행 후 평균", f"{after.mean():,.2f}" if len(after) else "자료 없음")
         c3.metric("2026 전환연도 관측치", f"{len(transition):,}" if len(transition) else "없음")
-        st.caption("2026년 연간 자료는 시행 전후가 혼재되어 전후 평균 계산에서 제외합니다. 이 비교는 기술통계이며 인과효과가 아닙니다.")
+        st.caption("현재 데이터는 2025년 연간 시행 전 기준선입니다. 시행 후 데이터가 없어 정책 전후 효과를 판단할 수 없습니다. 청구금액은 환자 실부담금이 아니며, 이 비교는 인과효과 분석이 아닙니다.")
         st.dataframe(view.drop(columns=["month"], errors="ignore"), use_container_width=True)
 
 if REPORT.exists():
