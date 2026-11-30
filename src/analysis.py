@@ -35,10 +35,10 @@ def build_summary(df: pd.DataFrame) -> dict:
     work = work.dropna(subset=["month"])
     work["phase"] = [phase_for(p, m) for p, m in zip(work["period"], work["month"])]
     groups = []
-    for keys, part in work.groupby(["metric", "phase", "unit"], dropna=False):
-        metric, phase, unit = keys
+    for keys, part in work.groupby(["metric", "phase", "unit", "dimension"], dropna=False):
+        metric, phase, unit, dimension = keys
         groups.append({
-            "metric": str(metric), "phase": str(phase), "count": int(len(part)),
+            "metric": str(metric), "phase": str(phase), "dimension": str(dimension) if pd.notna(dimension) else "unspecified", "count": int(len(part)),
             "mean": float(part["value"].mean()), "sum": float(part["value"].sum()),
             "min": float(part["value"].min()), "max": float(part["value"].max()),
             "unit": str(unit) if pd.notna(unit) else ""
@@ -47,7 +47,7 @@ def build_summary(df: pd.DataFrame) -> dict:
         "status": "ok", "rows": int(len(work)), "policy_start": "2026-07",
         "period_min": str(work["month"].min()), "period_max": str(work["month"].max()),
         "metrics": groups,
-        "caveat": "시행 전후 비교는 기술통계입니다. 2026년 연간 자료는 전환연도 혼합자료로 분류하여 전후 비교에서 제외합니다."
+        "caveat": "시행 전후 비교는 기술통계입니다. 현재 자료는 2025년 연간 기준선만 포함하며 정책 시행 후 자료는 없습니다. 지역 집계와 의원급 표시과목 집계는 서로 다른 모집단이므로 합산·직접 비교하지 않습니다. 청구금액은 환자 실부담금과 동일하지 않습니다."
     }
 
 def main() -> None:
