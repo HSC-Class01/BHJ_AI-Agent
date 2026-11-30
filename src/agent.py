@@ -19,19 +19,25 @@ def generate(summary: dict) -> str:
                   f"- 데이터 기간: {summary.get('period_min')} ~ {summary.get('period_max')}", "",
                   "## 지표별 시행 전후 요약"]
         metrics = summary.get("metrics", [])
-        for metric in sorted({x["metric"] for x in metrics}):
-            lines.append(f"### {metric}")
-            for phase in ("before", "from_policy"):
-                item = next((x for x in metrics if x["metric"] == metric and x["phase"] == phase), None)
-                if item:
+        for dimension in sorted({x.get("dimension", "unspecified") for x in metrics}):
+            lines.append(f"### 자료 구분: {dimension}")
+            dimension_metrics = [x for x in metrics if x.get("dimension", "unspecified") == dimension]
+            for metric in sorted({x["metric"] for x in dimension_metrics}):
+                lines.append(f"#### {metric}")
+                for phase in ("before", "from_policy"):
+                    item = next((x for x in dimension_metrics if x["metric"] == metric and x["phase"] == phase), None)
                     label = "시행 전" if phase == "before" else "시행 후"
-                    lines.append(f"- {label}: 평균 {item['mean']:,.2f}, 합계 {item['sum']:,.2f} {item.get('unit','')} (관측 {item['count']}개)")
-                else:
-                    lines.append(f"- {'시행 전' if phase == 'before' else '시행 후'}: 데이터 없음")
-            lines.append("")
+                    if item:
+                        lines.append(f"- {label}: 평균 {item['mean']:,.2f}, 합계 {item['sum']:,.2f} {item.get('unit','')} (관측 {item['count']}개)")
+                    else:
+                        lines.append(f"- {label}: 데이터 없음")
+                lines.append("")
     lines += ["## 해석상 유의점",
               "- 시행 전후의 차이는 정책 외 요인(계절성, 환자 구성, 의료기관 구성, 다른 제도 변화)의 영향을 포함할 수 있습니다.",
               "- 공개 통계의 정의와 집계 기준이 바뀌었는지 확인해야 합니다.",
+              "- 현재 자료는 2025년 연간 시행 전 기준선만 포함하며, 2026년 7월 이후 시행 후 자료는 없습니다.",
+              "- 청구금액은 환자의 실제 본인부담 의료비와 동일하지 않습니다.",
+              "- 지역별 합계와 의원급 표시과목별 합계는 서로 다른 집계 차원이므로 함께 더하거나 직접 비교하지 않습니다.",
               "- 물리치료사 고용 효과는 관련 인력·고용 통계가 확보되기 전까지 판단하지 않습니다.",
               "- 자료가 충분해지면 월별 추세, 기관 종별·지역별 차이, 비교집단을 활용한 추가 분석이 필요합니다.", ""]
     return "\n".join(lines)
