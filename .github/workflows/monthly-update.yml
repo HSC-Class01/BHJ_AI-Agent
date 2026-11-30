@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "src/**"
+      - "tests/**"
       - "data/raw/**"
       - ".github/workflows/monthly-update.yml"
   schedule:
@@ -31,6 +32,12 @@ jobs:
           cache-dependency-path: requirements.txt
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Fetch latest HIRA public datasets
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: python -m src.fetch_hira
       - name: Collect and validate public data
         env:
           PUBLIC_DATA_CSV_URL: ${{ secrets.PUBLIC_DATA_CSV_URL }}
@@ -39,13 +46,13 @@ jobs:
         run: |
           python -m src.analysis
           python -m src.agent
-      - name: Commit updated outputs
+      - name: Commit updated outputs and source snapshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/processed/
+          git add data/raw/hira_by_region.csv data/raw/hira_by_specialty.csv data/processed/
           if ! git diff --cached --quiet; then
-            git commit -m "chore: monthly manual therapy data update"
+            git commit -m "chore: refresh HIRA manual therapy data"
             git pull --rebase origin main
             git push
           else
