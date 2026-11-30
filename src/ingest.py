@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 OUT_DIR = ROOT / "data" / "processed"
 REQUIRED = {"period", "metric", "value", "source"}
-OPTIONAL = ["region", "provider_type", "unit", "retrieved_at"]
+OPTIONAL = ["region", "provider_type", "unit", "retrieved_at", "dimension"]
 HIRA_CODE_LABELS = {
     "MX122": "도수치료(비급여 코드, 제도 전환 전 비교 참고)",
     "KR001": "관리급여 도수치료(상급종합병원·종합병원·병원)",
@@ -162,7 +162,7 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
     out = out.dropna(subset=["value"])
     out = out[(out["period"] != "") & (out["metric"] != "") & (out["source"] != "")]
     out = out.drop_duplicates()
-    return out[["period", "region", "provider_type", "metric", "value", "unit", "source", "retrieved_at"]]
+    return out[["period", "region", "provider_type", "metric", "value", "unit", "source", "retrieved_at", "dimension"]]
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
