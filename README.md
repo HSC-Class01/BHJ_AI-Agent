@@ -23,6 +23,7 @@ streamlit run app.py
 ```
 
 ## 데이터 연결
+공식 자료 후보와 자료별 해석상 주의점은 [데이터 소스 안내](docs/data_sources.md)를 참고하세요.
 1. 공개 데이터 제공기관에서 도수치료 이용량·진료비·기관 현황 등 원자료를 확보합니다.
 2. `data/raw/observations.csv` 형식에 맞춰 CSV를 저장하거나 `PUBLIC_DATA_CSV_URL` 저장소 변수에 공개 CSV URL을 등록합니다.
 3. CSV 필드는 `docs/data_dictionary.md`를 따릅니다.
