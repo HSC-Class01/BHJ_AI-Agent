@@ -1,0 +1,50 @@
+{
+  "status": "ok",
+  "rows": 72,
+  "policy_start": "2026-07",
+  "period_min": "2025-01",
+  "period_max": "2025-01",
+  "metrics": [
+    {
+      "metric": "claim_cases",
+      "phase": "before",
+      "count": 18,
+      "mean": 35.55555555555556,
+      "sum": 640.0,
+      "min": 1.0,
+      "max": 366.0,
+      "unit": "건"
+    },
+    {
+      "metric": "claimed_amount",
+      "phase": "before",
+      "count": 18,
+      "mean": 9500365.555555556,
+      "sum": 171006580.0,
+      "min": 0.0,
+      "max": 112160000.0,
+      "unit": "원"
+    },
+    {
+      "metric": "patients",
+      "phase": "before",
+      "count": 18,
+      "mean": 34.05555555555556,
+      "sum": 613.0,
+      "min": 1.0,
+      "max": 354.0,
+      "unit": "명"
+    },
+    {
+      "metric": "procedure_volume",
+      "phase": "before",
+      "count": 18,
+      "mean": 110.94444444444444,
+      "sum": 1997.0,
+      "min": 1.0,
+      "max": 1163.0,
+      "unit": "원자료 단위 확인 필요"
+    }
+  ],
+  "caveat": "시행 전후 비교는 기술통계입니다. 2026년 연간 자료는 전환연도 혼합자료로 분류하여 전후 비교에서 제외합니다."
+}
