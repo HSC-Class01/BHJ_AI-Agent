@@ -1,6 +1,11 @@
 name: Monthly public data update
 
 on:
+  push:
+    paths:
+      - "src/**"
+      - "data/raw/**"
+      - ".github/workflows/monthly-update.yml"
   schedule:
     - cron: "0 0 1 * *" # 매월 1일 00:00 UTC = 한국시간 09:00
   workflow_dispatch:
