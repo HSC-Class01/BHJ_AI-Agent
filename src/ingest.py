@@ -63,12 +63,12 @@ def _hira_to_standard(path: Path, source_label: str, dimension: str) -> pd.DataF
     code = df[code_col].astype(str).str.strip().str.upper()
     period = df[year_col].astype(str).str.extract(r"(20\d{2})", expand=False)
     region_col = _find_col(df, ["시도", "시도구분", "지역"])
-    provider_col = _find_col(df, ["요양기관종별", "의료기관종별", "기관종별", "종별"])
+    provider_col = _find_col(df, ["요양기관종별", "의료기관종별", "기관종별", "종별", "표시과목"])
     field_map = [
         (["환자수"], "patients", "명"),
         (["명세서건수", "명세서청구건수"], "claim_cases", "건"),
         (["의료행위총사용량", "총사용량"], "procedure_volume", "회/단위(원자료 정의 확인)"),
-        (["의료행위청구금액", "청구금액"], "claimed_amount", "원"),
+        (["의료행위청구금액", "진료행위청구금액", "청구금액"], "claimed_amount", "원"),
     ]
     records = []
     for raw_col_names, metric, unit in field_map:
