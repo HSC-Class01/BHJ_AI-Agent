@@ -109,6 +109,7 @@ def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd
                 "unit": unit,
                 "source": f"{source_label} / {path.name} ({raw_code or label}: {label})",
                 "retrieved_at": pd.Timestamp.utcnow().strftime("%Y-%m-%d"),
+                "dimension": dimension,
             })
     diagnostics = {
         "file": path.name, "dimension": dimension, "source_rows": int(len(df)),
