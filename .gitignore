@@ -3,9 +3,4 @@ __pycache__/
 *.py[cod]
 .env
 .streamlit/secrets.toml
-data/raw/*.csv
-data/processed/*.csv
-data/processed/*.json
-!data/raw/.gitkeep
-!data/processed/.gitkeep
 .DS_Store
