@@ -112,6 +112,9 @@ def load_source() -> pd.DataFrame:
     provider_file = RAW_DIR / "hira_by_provider.csv"
     if provider_file.exists():
         frames.append(_hira_to_standard(provider_file, "HIRA 의료행위별 의료기관 종별 건강보험 진료 통계", "provider"))
+    specialty_file = RAW_DIR / "hira_by_specialty.csv"
+    if specialty_file.exists():
+        frames.append(_hira_to_standard(specialty_file, "HIRA 의원급 표시과목별 행위 통계", "specialty"))
     frames = [f for f in frames if not f.empty]
     return pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame(columns=sorted(REQUIRED | set(OPTIONAL)))
 
