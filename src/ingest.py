@@ -80,7 +80,7 @@ def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd
     selected = code_match | name_match
     matched = df.loc[selected].copy()
     selected_codes = sorted(code.loc[selected].replace("", pd.NA).dropna().unique().tolist())
-    year = matched[year_col].astype(str).str.extract(r"(20\\d{2})", expand=False)
+    year = matched[year_col].astype(str).str.extract(r"(20\d{2})", expand=False)
     region_col = _find_col(matched, ["시도", "시도구분", "지역"])
     provider_col = _find_col(matched, ["요양기관종별", "의료기관종별", "기관종별", "종별", "표시과목"])
     field_map = [
