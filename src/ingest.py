@@ -1,11 +1,5 @@
 """공공 집계 CSV를 표준 스키마로 수집·검증합니다.
-
-지원:
-- 표준 스키마 CSV: PUBLIC_DATA_CSV_URL 또는 data/raw/observations.csv
-- HIRA 의료행위별 시도별 CSV: data/raw/hira_by_region.csv
-- HIRA 의료행위별 의료기관 종별 CSV: data/raw/hira_by_provider.csv
-
-HIRA 연간 통계는 진료년도 단위입니다. 월별 자료인 것처럼 변환하지 않습니다.
+원본 한글 파일명과 표준 파일명을 모두 자동 탐색하며, 연간 자료를 월별 자료로 위장하지 않습니다.
 """
 from __future__ import annotations
 import os
@@ -31,69 +25,101 @@ HIRA_CODE_LABELS = {
 HIRA_CODES = set(HIRA_CODE_LABELS)
 
 def _read_csv(path: Path) -> pd.DataFrame:
-    # 공공데이터 CSV는 UTF-8-SIG 또는 CP949인 경우가 있어 순차 시도합니다.
+    errors = []
     for encoding in ("utf-8-sig", "cp949", "euc-kr"):
         try:
-            return pd.read_csv(path, encoding=encoding, dtype=str)
-        except UnicodeDecodeError:
-            continue
-    raise ValueError(f"CSV 인코딩을 판독할 수 없습니다: {path}")
+            return pd.read_csv(path, encoding=encoding, dtype=str, low_memory=False)
+        except UnicodeDecodeError as exc:
+            errors.append(str(exc))
+    raise ValueError(f"CSV 인코딩 판독 실패: {path.name}; {errors[-1] if errors else ''}")
 
 def _find_col(df: pd.DataFrame, candidates: list[str]) -> str | None:
-    normalized = {str(c).strip().replace(" ", ""): c for c in df.columns}
+    normalized = {str(c).strip().replace(" ", "").replace("\ufeff", ""): c for c in df.columns}
     for candidate in candidates:
         key = candidate.replace(" ", "")
         if key in normalized:
             return normalized[key]
     return None
 
-def _hira_to_standard(path: Path, source_label: str, dimension: str) -> pd.DataFrame:
+def _find_source_file(kind: str) -> Path | None:
+    # 표준 파일명을 우선하고, 없으면 저장소에 업로드된 HIRA 원본 한글 파일명을 탐색합니다.
+    canonical = {
+        "region": ["hira_by_region.csv"],
+        "specialty": ["hira_by_specialty.csv"],
+        "provider": ["hira_by_provider.csv"],
+    }[kind]
+    for name in canonical:
+        path = RAW_DIR / name
+        if path.exists():
+            return path
+    candidates = sorted(RAW_DIR.glob("*.csv"))
+    for path in candidates:
+        name = path.name.lower()
+        if kind == "region" and ("시도별" in path.name or "지역별" in path.name):
+            return path
+        if kind == "specialty" and ("표시과목별" in path.name or "표시과목" in path.name):
+            return path
+        if kind == "provider" and ("기관종별" in path.name or "요양기관종별" in path.name):
+            return path
+    return None
+
+def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd.DataFrame, dict]:
     df = _read_csv(path)
-    code_col = _find_col(df, ["행위코드", "EDI수가코드", "수가코드"])
-    year_col = _find_col(df, ["진료년도", "통계기준진료년도"])
-    if not code_col or not year_col:
-        raise ValueError(
-            f"{path.name}: HIRA 파일에서 행위코드/진료년도 열을 찾지 못했습니다. "
-            f"실제 열 이름={list(df.columns)}"
-        )
-    code = df[code_col].astype(str).str.strip().str.upper()
-    df = df.loc[code.isin(HIRA_CODES)].copy()
-    if df.empty:
-        return pd.DataFrame(columns=["period", "region", "provider_type", "metric", "value", "unit", "source", "retrieved_at"])
-    code = df[code_col].astype(str).str.strip().str.upper()
-    period = df[year_col].astype(str).str.extract(r"(20\d{2})", expand=False)
-    region_col = _find_col(df, ["시도", "시도구분", "지역"])
-    provider_col = _find_col(df, ["요양기관종별", "의료기관종별", "기관종별", "종별", "표시과목"])
+    code_col = _find_col(df, ["행위코드", "EDI수가코드", "수가코드", "행위코드(EDI)", "코드"])
+    name_col = _find_col(df, ["행위명", "수가명", "의료행위명", "항목명"])
+    year_col = _find_col(df, ["진료년도", "통계기준진료년도", "기준년도", "연도"])
+    if not year_col:
+        raise ValueError(f"{path.name}: 진료년도 열을 찾지 못했습니다. 실제 열={list(df.columns)}")
+    if not code_col and not name_col:
+        raise ValueError(f"{path.name}: 행위코드/행위명 열을 찾지 못했습니다. 실제 열={list(df.columns)}")
+
+    code = df[code_col].fillna("").astype(str).str.strip().str.upper() if code_col else pd.Series("", index=df.index)
+    name = df[name_col].fillna("").astype(str).str.strip() if name_col else pd.Series("", index=df.index)
+    code_match = code.isin(HIRA_CODES)
+    name_match = name.str.contains("도수치료", case=False, na=False)
+    selected = code_match | name_match
+    matched = df.loc[selected].copy()
+    selected_codes = sorted(code.loc[selected].replace("", pd.NA).dropna().unique().tolist())
+    year = matched[year_col].astype(str).str.extract(r"(20\\d{2})", expand=False)
+    region_col = _find_col(matched, ["시도", "시도구분", "지역"])
+    provider_col = _find_col(matched, ["요양기관종별", "의료기관종별", "기관종별", "종별", "표시과목"])
     field_map = [
         (["환자수"], "patients", "명"),
         (["명세서건수", "명세서청구건수"], "claim_cases", "건"),
-        (["의료행위총사용량", "총사용량"], "procedure_volume", "회/단위(원자료 정의 확인)"),
+        (["의료행위총사용량", "총사용량"], "procedure_volume", "원자료 단위 확인 필요"),
         (["의료행위청구금액", "진료행위청구금액", "청구금액"], "claimed_amount", "원"),
     ]
     records = []
-    for raw_col_names, metric, unit in field_map:
-        col = _find_col(df, raw_col_names)
+    for raw_names, metric, unit in field_map:
+        col = _find_col(matched, raw_names)
         if not col:
             continue
-        values = pd.to_numeric(df[col].astype(str).str.replace(",", "", regex=False), errors="coerce")
-        for idx in df.index:
-            if pd.isna(values.loc[idx]) or pd.isna(period.loc[idx]):
+        values = pd.to_numeric(matched[col].astype(str).str.replace(",", "", regex=False), errors="coerce")
+        for idx in matched.index:
+            if pd.isna(values.loc[idx]) or pd.isna(year.loc[idx]):
                 continue
+            raw_code = str(code.loc[idx])
+            label = HIRA_CODE_LABELS.get(raw_code, str(name.loc[idx]) or "도수치료 관련 행위(명칭 확인 필요)")
             records.append({
-                "period": str(period.loc[idx]),
-                "region": str(df.loc[idx, region_col]) if region_col else "",
-                "provider_type": str(df.loc[idx, provider_col]) if provider_col else "",
+                "period": str(year.loc[idx]),
+                "region": str(matched.loc[idx, region_col]) if region_col else "",
+                "provider_type": str(matched.loc[idx, provider_col]) if provider_col else "",
                 "metric": metric,
                 "value": float(values.loc[idx]),
                 "unit": unit,
-                "source": f"{source_label} ({code.loc[idx]}: {HIRA_CODE_LABELS[code.loc[idx]]})",
+                "source": f"{source_label} / {path.name} ({raw_code or label}: {label})",
                 "retrieved_at": pd.Timestamp.utcnow().strftime("%Y-%m-%d"),
-                "dimension": dimension,
             })
-    return pd.DataFrame(records)
+    diagnostics = {
+        "file": path.name, "dimension": dimension, "source_rows": int(len(df)),
+        "matched_rows": int(len(matched)), "matched_codes": selected_codes,
+        "columns": [str(c) for c in df.columns],
+        "warning": None if len(matched) else "도수치료 코드(MX122, KR001~KR006) 또는 행위명 '도수치료'가 원자료에서 발견되지 않았습니다."
+    }
+    return pd.DataFrame(records), diagnostics
 
-def load_source() -> pd.DataFrame:
-    frames = []
+def load_source() -> tuple[pd.DataFrame, list[dict]]:
+    frames, diagnostics = [], []
     url = os.getenv("PUBLIC_DATA_CSV_URL", "").strip()
     if url:
         response = requests.get(url, timeout=60)
@@ -106,20 +132,22 @@ def load_source() -> pd.DataFrame:
     local_standard = RAW_DIR / "observations.csv"
     if local_standard.exists():
         frames.append(_read_csv(local_standard))
-    region_file = RAW_DIR / "hira_by_region.csv"
-    if region_file.exists():
-        frames.append(_hira_to_standard(region_file, "HIRA 의료행위별 시도별 건강보험 진료 통계", "region"))
-    provider_file = RAW_DIR / "hira_by_provider.csv"
-    if provider_file.exists():
-        frames.append(_hira_to_standard(provider_file, "HIRA 의료행위별 의료기관 종별 건강보험 진료 통계", "provider"))
-    specialty_file = RAW_DIR / "hira_by_specialty.csv"
-    if specialty_file.exists():
-        frames.append(_hira_to_standard(specialty_file, "HIRA 의원급 표시과목별 행위 통계", "specialty"))
+    for kind, label in [
+        ("region", "HIRA 의료행위별 시도별 건강보험 진료 통계"),
+        ("specialty", "HIRA 의원급 표시과목별 행위 통계"),
+        ("provider", "HIRA 의료행위별 의료기관 종별 건강보험 진료 통계"),
+    ]:
+        path = _find_source_file(kind)
+        if path:
+            frame, diagnostic = _hira_to_standard(path, label, kind)
+            diagnostics.append(diagnostic)
+            if not frame.empty:
+                frames.append(frame)
     frames = [f for f in frames if not f.empty]
-    return pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame(columns=sorted(REQUIRED | set(OPTIONAL)))
+    combined = pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame(columns=sorted(REQUIRED | set(OPTIONAL)))
+    return combined, diagnostics
 
 def validate(df: pd.DataFrame) -> pd.DataFrame:
-    # HIRA 원자료에는 한글 열 이름이 있으므로 표준 스키마 변환 후 검증합니다.
     missing = REQUIRED - set(df.columns)
     if missing:
         raise ValueError(f"필수 필드 누락: {', '.join(sorted(missing))}")
@@ -138,12 +166,21 @@ def validate(df: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    df = validate(load_source())
+    raw, diagnostics = load_source()
+    df = validate(raw)
     target = OUT_DIR / "observations.csv"
     df.to_csv(target, index=False, encoding="utf-8-sig")
+    (OUT_DIR / "ingest_diagnostics.json").write_text(
+        __import__("json").dumps({"rows": int(len(df)), "sources": diagnostics}, ensure_ascii=False, indent=2),
+        encoding="utf-8"
+    )
     print(f"저장 완료: {target} ({len(df)} rows)")
+    for item in diagnostics:
+        print(f"[{item['dimension']}] {item['file']}: {item['matched_rows']}/{item['source_rows']} rows, codes={item['matched_codes']}")
+        if item["warning"]:
+            print("경고:", item["warning"])
     if df.empty:
-        print("데이터 없음: 원자료 CSV를 data/raw/에 넣거나 PUBLIC_DATA_CSV_URL을 설정하세요.")
+        print("유효한 도수치료 관측치가 없습니다. 원자료의 행위코드/행위명과 연도 범위를 확인해야 합니다.")
 
 if __name__ == "__main__":
     main()
