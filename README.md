@@ -25,11 +25,20 @@ streamlit run app.py
 ## 데이터 연결
 공식 자료 후보와 자료별 해석상 주의점은 [데이터 소스 안내](docs/data_sources.md)를 참고하세요.
 1. 공개 데이터 제공기관에서 도수치료 이용량·진료비·기관 현황 등 원자료를 확보합니다.
-2. `data/raw/observations.csv` 형식에 맞춰 CSV를 저장하거나 `PUBLIC_DATA_CSV_URL` 저장소 변수에 공개 CSV URL을 등록합니다.
+2. 공공데이터포털에서 받은 HIRA CSV를 `data/raw/hira_by_region.csv` 또는 `data/raw/hira_by_specialty.csv`로 저장해 저장소에 업로드합니다. 표준 형식 CSV는 `data/raw/observations.csv` 또는 `PUBLIC_DATA_CSV_URL`로 연결할 수 있습니다.
 3. CSV 필드는 `docs/data_dictionary.md`를 따릅니다.
-4. GitHub Actions의 월간 실행 결과와 `data/processed/summary.json`을 확인합니다.
+4. GitHub Actions에서 `Monthly public data update`를 수동 실행해 먼저 확인한 뒤, 월간 실행 결과와 `data/processed/summary.json`을 확인합니다.
 
 개인 식별정보, 환자 단위 진료기록, 비공개 의료정보는 수집하거나 저장하지 않습니다. 집계된 공개 통계만 사용합니다.
+
+## 원자료 업로드 방법
+1. 저장소에서 `data/raw/` 폴더를 엽니다.
+2. Add file → Upload files를 선택합니다.
+3. HIRA CSV를 `hira_by_region.csv` 또는 `hira_by_specialty.csv`라는 이름으로 업로드합니다.
+4. 업로드 후 Actions 탭에서 `Monthly public data update`를 선택해 Run workflow를 실행합니다.
+5. 실행이 성공하면 `data/processed/`에 변환 데이터와 분석 결과가 생성됩니다.
+
+상세한 데이터셋 링크와 주의사항은 [공식 데이터 소스 안내](docs/data_sources.md)를 참고하세요.
 
 ## 분석 시 주의
 - 제도 시행일 전후의 단순 차이는 제도 효과의 인과적 증거가 아닙니다.
