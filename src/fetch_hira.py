@@ -46,10 +46,22 @@ def fetch_dataset(url: str, service_key: str, session: requests.Session | None =
     total_count: int | None = None
     for page in range(1, MAX_PAGES + 1):
         params = {"serviceKey": service_key, "page": page, "perPage": PER_PAGE, "returnType": "JSON"}
-        response = client.get(url, params=params, timeout=90)
-        if response.status_code in (429, 500, 502, 503, 504):
-            time.sleep(min(page, 5))
-        response.raise_for_status()
+        response = None
+        for attempt in range(4):
+            try:
+                candidate = client.get(url, params=params, timeout=90)
+                if candidate.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                    time.sleep(2 ** attempt)
+                    continue
+                candidate.raise_for_status()
+                response = candidate
+                break
+            except requests.RequestException:
+                if attempt == 3:
+                    raise
+                time.sleep(2 ** attempt)
+        if response is None:
+            raise RuntimeError("HIRA API 요청을 완료하지 못했습니다.")
         rows, reported_total = extract_records(response.json())
         if total_count is None:
             total_count = reported_total
