@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - "src/**"
+      - "app.py"
+      - "docs/**"
       - "tests/**"
       - "data/raw/**"
       - ".github/workflows/monthly-update.yml"
