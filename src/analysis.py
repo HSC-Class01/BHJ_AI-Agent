@@ -43,11 +43,13 @@ def build_summary(df: pd.DataFrame) -> dict:
             "min": float(part["value"].min()), "max": float(part["value"].max()),
             "unit": str(unit) if pd.notna(unit) else ""
         })
+    periods = sorted(work["period"].astype(str).str.strip().unique())
     return {
         "status": "ok", "rows": int(len(work)), "policy_start": "2026-07",
+        "periods": periods,
         "period_min": str(work["month"].min()), "period_max": str(work["month"].max()),
         "metrics": groups,
-        "caveat": "시행 전후 비교는 기술통계입니다. 현재 자료는 2025년 연간 기준선만 포함하며 정책 시행 후 자료는 없습니다. 지역 집계와 의원급 표시과목 집계는 서로 다른 모집단이므로 합산·직접 비교하지 않습니다. 청구금액은 환자 실부담금과 동일하지 않습니다."
+        "caveat": "시행 전후 비교는 기술통계입니다. 지역별 통계와 의원급 표시과목별 통계는 집계 범위가 다릅니다. 청구금액은 환자 본인부담금과 별개의 지표입니다."
     }
 
 def main() -> None:

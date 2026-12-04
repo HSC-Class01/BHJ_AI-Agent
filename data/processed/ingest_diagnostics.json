@@ -1,5 +1,5 @@
 {
-  "rows": 33,
+  "rows": 116,
   "sources": [
     {
       "file": "hira_by_region.csv",
@@ -18,7 +18,40 @@
         "행위코드",
         "환자수"
       ],
-      "warning": null
+      "warning": null,
+      "periods": [
+        "2013"
+      ],
+      "included_periods": [
+        "2013"
+      ],
+      "included_observations": 32
+    },
+    {
+      "file": "건강보험심사평가원_의료행위별 시도별 건강보험 진료 통계_20251231.csv",
+      "dimension": "region",
+      "source_rows": 102491,
+      "matched_rows": 13,
+      "matched_codes": [
+        "MX122"
+      ],
+      "columns": [
+        "진료년도",
+        "시도",
+        "행위코드",
+        "환자수",
+        "명세서건수",
+        "의료행위총사용량",
+        "의료행위청구금액"
+      ],
+      "warning": null,
+      "periods": [
+        "2025"
+      ],
+      "included_periods": [
+        "2025"
+      ],
+      "included_observations": 52
     },
     {
       "file": "hira_by_specialty.csv",
@@ -37,7 +70,40 @@
         "행위코드",
         "환자수"
       ],
-      "warning": null
+      "warning": null,
+      "periods": [
+        "2013"
+      ],
+      "included_periods": [
+        "2013"
+      ],
+      "included_observations": 12
+    },
+    {
+      "file": "건강보험심사평가원_의원급 표시과목별 행위 통계_20251231.csv",
+      "dimension": "specialty",
+      "source_rows": 28591,
+      "matched_rows": 5,
+      "matched_codes": [
+        "MX122"
+      ],
+      "columns": [
+        "진료년도",
+        "표시과목",
+        "행위코드",
+        "환자수",
+        "명세서청구건수",
+        "총사용량",
+        "진료행위청구금액"
+      ],
+      "warning": null,
+      "periods": [
+        "2025"
+      ],
+      "included_periods": [
+        "2025"
+      ],
+      "included_observations": 20
     }
   ]
 }

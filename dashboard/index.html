@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도수치료 건강보험 청구 현황</title>
+<style>
+:root {
+  color-scheme: light;
+  --navy: #112c43;
+  --ink: #172f42;
+  --muted: #53697b;
+  --line: #dce6ed;
+  --bg: #edf3f7;
+  --white: #fff;
+  --teal: #08766f;
+  --pale: #e5f4f0;
+  --focus: #1d65a5;
+  font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.55; }
+[hidden] { display: none !important; }
+a { color: var(--teal); text-underline-offset: .2em; }
+button, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.shell { max-width: 1280px; margin: auto; padding-inline: clamp(16px, 4vw, 48px); }
+.mast { color: white; background: radial-gradient(ellipse at 90% 105%, #145f66, transparent 58%), var(--navy); }
+.mast .shell { padding-bottom: 66px; }
+.mast nav { display: flex; justify-content: space-between; align-items: center; min-height: 60px; gap: 16px; border-bottom: 1px solid #ffffff33; }
+.brand { display: flex; align-items: center; gap: 11px; font-weight: 730; }
+.brand-mark { display: grid; width: 29px; height: 29px; place-items: center; background: #bdf1dc; color: #153a43; border-radius: 7px; font-size: 20px; }
+.mast a { color: #d8eeed; font-size: .875rem; }
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 29px; }
+h1 { margin: 0 0 6px; font-size: clamp(1.75rem, 4vw, 2.75rem); letter-spacing: -.045em; line-height: 1.28; }
+.hero p { margin: 0; color: #d6e5ec; }
+.hero-status { min-width: 190px; padding: 9px 14px; border-left: 2px solid #77dbbe; }
+.hero-status span { display: block; color: #d6e5ec; font-size: .875rem; }
+.hero-status strong { display: block; letter-spacing: -.015em; }
+main { position: relative; margin-top: -37px !important; padding-bottom: 34px; }
+.panel { background: var(--white); border: 1px solid var(--line); border-radius: 14px; }
+.filters { display: flex; align-items: flex-end; gap: 16px; padding: 15px 19px; box-shadow: 0 7px 22px #12324710; }
+.tabs { display: flex; align-self: flex-end; flex-wrap: wrap; gap: 5px; padding: 4px; background: #eef3f6; border-radius: 9px; margin-right: auto; }
+.tabs button { padding: 8px 13px; background: transparent; border: 0; border-radius: 6px; color: var(--muted); font-size: .9rem; font-weight: 700; }
+.tabs button[aria-pressed="true"] { background: var(--navy); color: white; }
+.control { display: grid; gap: 3px; min-width: 125px; font-size: .875rem; font-weight: 700; }
+select { width: 100%; padding: 7px 33px 7px 10px; min-height: 40px; color: var(--ink); background: #fff; border: 1px solid #bdcdd7; border-radius: 7px; }
+.scope { margin: 16px 1px 12px; color: var(--muted); font-size: .875rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; margin-bottom: 16px; }
+.card { padding: 13px 15px; text-align: left; color: var(--ink); border-radius: 11px; }
+.card[aria-pressed="true"] { border-color: var(--teal); background: #f4fbf8; box-shadow: inset 0 3px var(--teal); }
+.card span, .card small { display: block; }
+.card span { font-size: .875rem; font-weight: 700; }
+.card strong { display: block; margin: 4px 0 2px; font-size: clamp(1.37rem, 2.1vw, 1.85rem); line-height: 1.2; letter-spacing: -.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.card small { color: var(--muted); font-size: .825rem; }
+.visuals { display: grid; grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.section { padding: clamp(14px, 2vw, 22px); }
+.section h2 { margin: 0; font-size: 1.16rem; line-height: 1.35; letter-spacing: -.025em; }
+.section p { color: var(--muted); font-size: .875rem; }
+.subtitle { margin: 6px 0 12px; }
+.rank { display: grid; gap: 3px; }
+.rank-row { display: grid; grid-template-columns: minmax(65px, 21%) 1fr minmax(47px, max-content); gap: 9px; align-items: center; padding: 3px; min-height: 24px; border: 0; background: transparent; color: var(--ink); text-align: left; border-radius: 6px; font-size: .875rem; }
+.rank-row:hover, .rank-row[aria-pressed="true"] { background: var(--pale); }
+.rank-label { overflow-wrap: anywhere; }
+.rank-number { text-align: right; font-variant-numeric: tabular-nums; }
+.track { height: 9px; border-radius: 4px; background: #edf3f5; overflow: hidden; }
+.bar { display: block; height: 100%; background: #16877d; border-radius: inherit; }
+.rank-row:first-child .bar { background: #08675e; }
+.side { display: grid; gap: 16px; }
+.map-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); gap: 4px; max-width: 365px; margin: 9px auto 8px; }
+.tile { padding: 4px 1px; min-height: 40px; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 0; border: 1px solid transparent; border-radius: 6px; background: #f0f3f5; color: #425867; font-size: .8125rem; line-height: 1.2; }
+.tile strong { font-size: .875rem; }
+.tile span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile[data-level="1"] { background: #d9f0e8; color: #16453d; }
+.tile[data-level="2"] { background: #9bd5c5; color: #0e3b34; }
+.tile[data-level="3"] { background: #1b7467; color: white; }
+.tile[data-level="4"] { background: #00685f; color: white; }
+.tile[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+.map-key { color: var(--muted); font-size: .8125rem; display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.map-key i { width: 45px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, #d9f0e8, #00685f); }
+.map-key b { width: 11px; height: 11px; border-radius: 3px; background: #e8edf0; border: 1px solid var(--line); }
+.trend-list { display: grid; gap: 7px; margin: 0; }
+.trend-row { display: grid; grid-template-columns: minmax(50px, auto) 1fr max-content; align-items: center; gap: 9px; background: #f3f7f8; padding: 5px 9px; border-radius: 6px; font-size: .875rem; }
+.trend-row dt { font-weight: 750; }
+.trend-row dd { margin: 0; color: var(--muted); }
+.trend-row dd:nth-child(3) { color: var(--ink); font-weight: 700; }
+.trend-row .track { grid-column: 1 / -1; height: 5px; }
+.table-panel { margin-top: 16px; }
+.table-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.download { background: white; border: 1px solid #a9c4cb; border-radius: 7px; padding: 7px 11px; color: var(--teal); font-size: .875rem; font-weight: 720; white-space: nowrap; }
+.table-wrap { overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+th, td { padding: 8px 11px; border-bottom: 1px solid #e6edf1; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--muted); background: #f2f6f8; }
+th button { background: none; border: 0; color: inherit; font-weight: 700; padding: 0; }
+th[aria-sort="descending"] button { color: var(--teal); }
+th[aria-sort="descending"] button::after { content: " ▾"; }
+tbody tr.is-selected { background: var(--pale); }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-weight: 700; color: var(--teal); }
+details ul { padding-left: 20px; font-size: .875rem; color: var(--muted); }
+.sources { margin-top: 16px; }
+.sources p { margin-block: 6px; }
+.source-table { margin-top: 8px; }
+.empty { padding: 20px; }
+@media(max-width: 860px) { .visuals { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); align-items: start; } }
+@media(max-width: 610px) {
+  .mast .shell { padding-bottom: 55px; }
+  .hero { display: grid; gap: 10px; padding-top: 20px; }
+  .hero-status { padding: 4px 10px; }
+  main { margin-top: -30px !important; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+  .tabs { grid-column: 1 / -1; width: 100%; }
+  .control { min-width: 0; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .card { padding: 10px; }
+  .table-head { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="shell">
+    <nav aria-label="프로젝트">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">+</span> BHJ AI Agent</div>
+      <a href="https://github.com/HSC-Class01/BHJ_AI-Agent" target="_blank" rel="noopener">GitHub 저장소</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>도수치료 건강보험 청구 현황</h1>
+        <p>심평원 공개 집계자료 · 관리급여 전환 이전 기준선</p>
+      </div>
+      <div class="hero-status"><span>수록 진료기간</span><strong id="coverage">—</strong></div>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <noscript><p class="panel empty">대시보드를 보려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+  <p class="panel empty" id="empty" hidden>표시할 수 있는 도수치료 관측치가 없습니다.</p>
+  <div id="dashboard" hidden>
+    <section class="panel filters" aria-label="조회 조건">
+      <div id="tabs" class="tabs" role="group" aria-label="집계 구분"></div>
+      <label class="control">진료기간<select id="period"></select></label>
+      <label class="control">행위코드<select id="code"></select></label>
+    </section>
+    <p class="scope" id="scope" role="status"></p>
+    <section id="cards" class="cards" aria-label="지표 선택"></section>
+    <div class="visuals">
+      <section class="section panel" aria-labelledby="rank-title">
+        <h2 id="rank-title"></h2>
+        <p id="rank-subtitle" class="subtitle"></p>
+        <div id="ranking" class="rank"></div>
+      </section>
+      <div class="side">
+        <section id="map-panel" class="section panel" aria-labelledby="map-title" hidden>
+          <h2 id="map-title">시도별 위치 개략도</h2>
+          <p class="subtitle">시도를 선택하면 수록 연도 비교에 반영됩니다.</p>
+          <div id="map" class="map-grid" role="group" aria-label="시도별 지표"></div>
+          <div class="map-key"><span>낮음</span><i aria-hidden="true"></i><span>높음</span><b aria-hidden="true"></b><span>미수록</span></div>
+        </section>
+        <section class="section panel" aria-labelledby="trend-title">
+          <h2 id="trend-title">수록 연도 비교</h2>
+          <p id="trend-subtitle" class="subtitle"></p>
+          <dl id="trend" class="trend-list"></dl>
+        </section>
+      </div>
+    </div>
+    <section class="section panel table-panel" aria-labelledby="table-title">
+      <div class="table-head">
+        <div><h2 id="table-title">상세 통계</h2><p class="subtitle" id="table-description"></p></div>
+        <button class="download" id="download" type="button">조회 결과 CSV</button>
+      </div>
+      <div class="table-wrap"><table aria-describedby="table-description"><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+    </section>
+  </div>
+  <section class="section panel sources" aria-labelledby="source-title">
+    <h2 id="source-title">출처와 집계 기준</h2>
+    <p id="policy-status"></p>
+    <p>환자수는 범주 내에서 중복 제거되며 범주 합계에는 같은 사람이 여러 번 포함될 수 있습니다. 청구금액과 환자 본인부담금은 구분됩니다.</p>
+    <details>
+      <summary>자료별 수록 현황</summary>
+      <div id="source-table" class="table-wrap source-table"></div>
+      <ul>
+        <li><a href="https://www.data.go.kr/data/15051060/fileData.do" target="_blank" rel="noopener">심평원 의료행위별 시도별 건강보험 진료 통계</a></li>
+        <li><a href="https://www.data.go.kr/data/15055563/fileData.do" target="_blank" rel="noopener">심평원 의원급 표시과목별 행위 통계</a></li>
+        <li><a href="https://github.com/HSC-Class01/BHJ_AI-Agent/tree/main/data/raw" target="_blank" rel="noopener">저장소 원본 CSV</a></li>
+      </ul>
+    </details>
+  </section>
+</main>
+<script id="dataset" type="application/json">__DASHBOARD_DATA__</script>
+<script>
+"use strict";
+
+const { rows, sources } = JSON.parse(document.getElementById("dataset").textContent);
+const dimensions = { region: "시도별", specialty: "의원급 표시과목별", provider: "의료기관 종별", unspecified: "기타 자료" };
+const categoryTitles = { region: "시도", specialty: "표시과목", provider: "기관 종별", unspecified: "구분" };
+const metricTitles = { patients: "환자수", claim_cases: "명세서건수", procedure_volume: "행위 총사용량", claimed_amount: "행위 청구금액" };
+const phaseNames = { before: "시행 전", transition_year_unclassified: "전환연도 연간", from_policy: "시행 후" };
+const tiles = [
+  ["인천", 1, 1], ["서울", 2, 1], ["경기", 3, 1], ["강원", 4, 1],
+  ["충남", 2, 2], ["세종", 3, 2], ["충북", 4, 2],
+  ["대전", 3, 3], ["경북", 5, 3],
+  ["전북", 2, 4], ["대구", 4, 4], ["울산", 6, 4],
+  ["광주", 1, 5], ["전남", 2, 5], ["경남", 4, 5], ["부산", 5, 5],
+  ["제주", 1, 6],
+];
+const regionAliases = {
+  서울특별시: "서울", 부산광역시: "부산", 대구광역시: "대구", 인천광역시: "인천", 광주광역시: "광주",
+  대전광역시: "대전", 울산광역시: "울산", 세종특별자치시: "세종", 경기도: "경기", 강원도: "강원",
+  강원특별자치도: "강원", 충청북도: "충북", 충청남도: "충남", 전라북도: "전북", 전북특별자치도: "전북",
+  전라남도: "전남", 경상북도: "경북", 경상남도: "경남", 제주도: "제주", 제주특별자치도: "제주",
+};
+const aggregateNames = new Set(["전국", "전체", "합계", "총계", "계", "전국계"]);
+const num = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 3 });
+const compact = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
+const unique = items => [...new Set(items)];
+const el = id => document.getElementById(id);
+const title = metric => metricTitles[metric] || metric;
+const category = row => row.dimension === "region" ? regionAliases[row.region] || row.region :
+  row.provider_type || row.region || row.source || "미분류";
+const byPeriod = (a, b) => b.localeCompare(a, "ko", { numeric: true });
+const periodText = period => /^\d{4}$/.test(period) ? period + "년" : period;
+const format = value => value == null ? "—" : num.format(value);
+const state = { dimension: "", period: "", code: "", metric: "", category: "" };
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text != null) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function button(text, className, action, pressed) {
+  const item = node("button", text, className);
+  item.type = "button";
+  if (pressed != null) item.setAttribute("aria-pressed", pressed);
+  item.onclick = action;
+  return item;
+}
+
+function selectedRows() {
+  return rows.filter(row => row.dimension === state.dimension && row.period === state.period && row.code === state.code);
+}
+
+function categoriesFor(rowsForMetric) {
+  const values = new Map();
+  for (const row of rowsForMetric) {
+    const name = category(row) || "미분류";
+    values.set(name, (values.get(name) || 0) + row.value);
+  }
+  const details = [...values].filter(([name]) => !aggregateNames.has(name));
+  return new Map(details.length ? details : values);
+}
+
+function metricUnit(items) {
+  const units = unique(items.map(row => row.unit).filter(Boolean));
+  return units.length === 1 ? units[0] : "";
+}
+
+function setOptions(select, values, selection, label = value => value) {
+  select.replaceChildren(...values.map(value => new Option(label(value), value)));
+  select.value = values.includes(selection) ? selection : values[0];
+  return select.value;
+}
+
+function setMetric(metric) {
+  state.metric = metric;
+  render();
+  el("cards").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+
+function setCategory(name, parent) {
+  state.category = state.category === name ? "" : name;
+  render();
+  [...el(parent).querySelectorAll("button")].find(item => item.dataset.category === name)?.focus({ preventScroll: true });
+}
+
+function render() {
+  const availableDimensions = unique(rows.map(row => row.dimension));
+  const ordered = Object.keys(dimensions).filter(key => availableDimensions.includes(key));
+  ordered.push(...availableDimensions.filter(key => !ordered.includes(key)));
+  state.dimension ||= ordered[0];
+  const dimensionRows = rows.filter(row => row.dimension === state.dimension);
+  const periods = unique(dimensionRows.map(row => row.period)).sort(byPeriod);
+  state.period = setOptions(el("period"), periods, state.period, periodText);
+  const codes = unique(dimensionRows.filter(row => row.period === state.period).map(row => row.code)).sort();
+  state.code = setOptions(el("code"), codes, state.code);
+  el("tabs").replaceChildren(...ordered.map(dimension => button(dimensions[dimension] || dimension, "", () => {
+    state.dimension = dimension;
+    state.category = "";
+    render();
+    el("tabs").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, state.dimension === dimension)));
+
+  const scoped = selectedRows();
+  const allMetrics = unique(scoped.map(row => row.metric));
+  const metrics = Object.keys(metricTitles).filter(metric => allMetrics.includes(metric));
+  metrics.push(...allMetrics.filter(metric => !metrics.includes(metric)));
+  if (!metrics.includes(state.metric)) state.metric = metrics[0];
+  const summaries = metrics.map(metric => {
+    const items = scoped.filter(row => row.metric === metric);
+    const values = categoriesFor(items);
+    return { metric, values, unit: metricUnit(items), total: [...values.values()].reduce((sum, value) => sum + value, 0) };
+  });
+  const current = summaries.find(summary => summary.metric === state.metric);
+  const sorted = [...current.values].sort(([left, a], [right, b]) => b - a || left.localeCompare(right, "ko"));
+  if (!current.values.has(state.category)) state.category = "";
+
+  const totalLabel = state.metric === "patients" ? " · 범주 간 환자 중복 가능" : "";
+  el("scope").textContent = [
+    dimensions[state.dimension] || state.dimension, periodText(state.period), state.code,
+    phaseNames[scoped[0].phase], sorted.length + "개 집계 구분",
+  ].join(" · ");
+  el("cards").replaceChildren(...summaries.map(item => {
+    const card = button(null, "card panel", () => setMetric(item.metric), item.metric === state.metric);
+    const hasUnit = item.unit && item.unit !== "원자료 단위 확인 필요";
+    const caption = item.metric === "patients" ? "범주 합계 · 중복 가능" :
+      item.unit === "원자료 단위 확인 필요" ? "범주 합계 · 원자료 단위 미확인" : "범주 합계";
+    card.append(node("span", title(item.metric)), node("strong", format(item.total) + (hasUnit ? " " + item.unit : "")), node("small", caption));
+    return card;
+  }));
+  const unitLabel = current.unit ? " · " + current.unit : "";
+  el("rank-title").textContent = title(state.metric) + " 순위";
+  el("rank-subtitle").textContent = (categoryTitles[state.dimension] || "구분") + "별 집계" + unitLabel;
+  const max = Math.max(1, ...sorted.map(([, value]) => Math.abs(value)));
+  el("ranking").replaceChildren(...sorted.map(([name, value]) => {
+    const row = button(null, "rank-row", () => setCategory(name, "ranking"), state.category === name);
+    row.dataset.category = name;
+    const track = node("span", null, "track");
+    const fill = node("span", null, "bar");
+    fill.style.width = (Math.abs(value) / max) * 100 + "%";
+    track.setAttribute("aria-hidden", "true");
+    track.append(fill);
+    row.append(node("span", name, "rank-label"), track, node("span", format(value), "rank-number"));
+    return row;
+  }));
+  renderMap(current, max);
+  renderTrend();
+  renderTable(sorted, summaries, totalLabel);
+}
+
+function renderMap(current, max) {
+  el("map-panel").hidden = state.dimension !== "region";
+  if (el("map-panel").hidden) return;
+  el("map").replaceChildren(...tiles.map(([name, x, y]) => {
+    const value = current.values.get(name);
+    const recorded = value != null;
+    const tile = recorded ? button(null, "tile", () => setCategory(name, "map"), state.category === name) : node("div", null, "tile");
+    tile.dataset.category = name;
+    tile.style.gridColumn = x;
+    tile.style.gridRow = y;
+    if (recorded) tile.dataset.level = Math.max(1, Math.ceil(Math.sqrt(Math.abs(value) / max) * 4));
+    tile.title = name + " · " + (recorded ? format(value) + " " + current.unit : "미수록");
+    if (recorded) tile.setAttribute("aria-label", tile.title);
+    tile.append(node("strong", name), node("span", recorded ? compact.format(value) : "—"));
+    return tile;
+  }));
+}
+
+function renderTrend() {
+  const trendRows = rows.filter(row => row.dimension === state.dimension && row.code === state.code && row.metric === state.metric);
+  const periods = unique(trendRows.map(row => row.period)).filter(period => /^\d{4}$/.test(period) === /^\d{4}$/.test(state.period))
+    .filter(period => period.includes("-Q") === state.period.includes("-Q")).sort(byPeriod);
+  const comparable = trendRows.filter(row => periods.includes(row.period));
+  const commonUnit = metricUnit(comparable);
+  el("trend-subtitle").textContent = title(state.metric) + " · " + (state.category || "수록 범주 합계") +
+    (state.category ? "" : (state.metric === "patients" ? " · 중복 가능" : "")) + (commonUnit ? " · " + commonUnit : "");
+  const comparisons = periods.map(period => {
+    const items = comparable.filter(row => row.period === period);
+    const values = categoriesFor(items);
+    const value = state.category ? values.get(state.category) : [...values.values()].reduce((sum, item) => sum + item, 0);
+    const unit = metricUnit(items);
+    const qualifier = state.category ? (value == null ? "미수록" : phaseNames[items[0].phase]) : values.size + "개 범주";
+    return { period, value, unit, qualifier };
+  });
+  const max = Math.max(1, ...comparisons.map(({ value }) => Math.abs(value ?? 0)));
+  el("trend").replaceChildren(...comparisons.map(({ period, value, unit, qualifier }) => {
+    const row = node("div", null, "trend-row");
+    row.append(node("dt", periodText(period)), node("dd", qualifier),
+      node("dd", format(value) + (!commonUnit && unit && value != null ? " " + unit : "")));
+    if (periods.length > 1 && commonUnit && value != null) {
+      const track = node("dd", null, "track");
+      const fill = node("span", null, "bar");
+      track.setAttribute("aria-hidden", "true");
+      fill.style.width = (Math.abs(value) / max) * 100 + "%";
+      track.append(fill);
+      row.append(track);
+    }
+    return row;
+  }));
+}
+
+function renderTable(sorted, summaries, totalLabel) {
+  const header = node("tr");
+  header.append(node("th", categoryTitles[state.dimension] || "구분"));
+  for (const item of summaries) {
+    const column = node("th");
+    column.scope = "col";
+    if (item.metric === state.metric) column.setAttribute("aria-sort", "descending");
+    column.append(button(title(item.metric) + (item.unit && item.unit.length < 4 ? " (" + item.unit + ")" : ""), "", () => {
+      state.metric = item.metric;
+      render();
+      el("table-head").querySelector('[aria-sort] button')?.focus({ preventScroll: true });
+    }));
+    header.append(column);
+  }
+  el("table-head").replaceChildren(header);
+  el("table-description").textContent = "선택 지표 내림차순 · —는 미수록" + totalLabel;
+  const allNames = unique([...sorted.map(([name]) => name), ...summaries.flatMap(item => [...item.values.keys()])]);
+  el("table-body").replaceChildren(...allNames.map(name => {
+    const row = node("tr", null, state.category === name ? "is-selected" : "");
+    const label = node("th", name);
+    label.scope = "row";
+    row.append(label, ...summaries.map(item => node("td", format(item.values.get(name)))));
+    return row;
+  }));
+}
+
+function download() {
+  const columns = ["period", "dimension", "region", "provider_type", "code", "metric", "value", "unit", "source", "retrieved_at"];
+  const quote = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+  const records = [columns, ...selectedRows().map(row => columns.map(column => row[column]))];
+  const blob = new Blob(["\ufeff", records.map(record => record.map(quote).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = node("a");
+  link.href = url;
+  link.download = "manual-therapy_" + state.dimension + "_" + state.period + "_" + state.code + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function renderSources() {
+  const after = rows.some(row => row.phase === "from_policy");
+  document.querySelector(".hero p").textContent = after ? "심평원 공개 집계자료 · 진료기간 및 행위코드별 탐색" :
+    "심평원 공개 집계자료 · 관리급여 전환 이전 기준선";
+  el("policy-status").textContent = "관리급여 적용 기준일 2026년 7월 1일 · " +
+    (after ? "정책 전후 자료는 행위코드와 집계 기준을 확인하여 비교하세요." : "현재 저장소에 시행 후 관측치가 없습니다.") +
+    " 2026년 연간 자료는 전환연도로 별도 표시합니다.";
+  if (!sources.length) return;
+  const table = node("table");
+  const head = node("thead");
+  const header = node("tr");
+  header.append(...["원자료", "진료연도", "원본 행", "도수치료 일치 행", "반영 진료연도"].map(heading => node("th", heading)));
+  head.append(header);
+  const body = node("tbody");
+  for (const source of sources) {
+    const row = node("tr");
+    const values = [source.file, source.periods?.join(", ") || "—", format(source.source_rows),
+      format(source.matched_rows), source.included_periods?.join(", ") || "—"];
+    row.append(...values.map(value => node("td", value)));
+    body.append(row);
+  }
+  table.append(head, body);
+  el("source-table").append(table);
+}
+
+renderSources();
+el("coverage").textContent = unique(rows.map(row => row.period)).sort().map(periodText).join(" · ") || "자료 없음";
+if (rows.length) {
+  el("dashboard").hidden = false;
+  el("period").onchange = event => { state.period = event.target.value; state.category = ""; render(); };
+  el("code").onchange = event => { state.code = event.target.value; state.category = ""; render(); };
+  el("download").onclick = download;
+  render();
+} else {
+  el("empty").hidden = false;
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,15 @@
 # Streamlit Community Cloud 배포
 
-이 저장소의 대시보드는 Streamlit 앱(app.py)입니다. 정적 GitHub Pages나 Vercel이 아니라 Streamlit Community Cloud에 배포하는 구성이 가장 간단합니다.
+이 저장소의 대시보드는 Streamlit 앱(`app.py`)과 독립 실행형 HTML로 열 수 있습니다. 두 방식 모두 `data/processed/observations.csv`를 사용합니다.
+
+## 브라우저에서 HTML로 열기
+
+```bash
+python -m pip install -r requirements.txt
+python -m src.dashboard dashboard-preview.html
+```
+
+생성된 `dashboard-preview.html`을 브라우저에서 열면 지표 선택, 범주 비교, 상세 표 및 CSV 다운로드를 이용할 수 있습니다. HTML에는 생성 시점의 관측치가 포함됩니다. 저장소 데이터가 바뀌면 HTML을 다시 생성하세요.
 
 ## 최초 배포
 

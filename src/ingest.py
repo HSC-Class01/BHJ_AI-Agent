@@ -3,6 +3,7 @@
 """
 from __future__ import annotations
 import os
+import re
 from io import StringIO
 from pathlib import Path
 import pandas as pd
@@ -41,27 +42,23 @@ def _find_col(df: pd.DataFrame, candidates: list[str]) -> str | None:
             return normalized[key]
     return None
 
-def _find_source_file(kind: str) -> Path | None:
-    # 표준 파일명을 우선하고, 없으면 저장소에 업로드된 HIRA 원본 한글 파일명을 탐색합니다.
-    canonical = {
-        "region": ["hira_by_region.csv"],
-        "specialty": ["hira_by_specialty.csv"],
-        "provider": ["hira_by_provider.csv"],
+def _find_source_files(kind: str) -> list[Path]:
+    canonical = RAW_DIR / f"hira_by_{kind}.csv"
+    keywords = {
+        "region": ("시도별", "지역별"),
+        "specialty": ("표시과목",),
+        "provider": ("기관종별", "기관 종별"),
     }[kind]
-    for name in canonical:
-        path = RAW_DIR / name
-        if path.exists():
-            return path
-    candidates = sorted(RAW_DIR.glob("*.csv"))
-    for path in candidates:
-        name = path.name.lower()
-        if kind == "region" and ("시도별" in path.name or "지역별" in path.name):
-            return path
-        if kind == "specialty" and ("표시과목별" in path.name or "표시과목" in path.name):
-            return path
-        if kind == "provider" and ("기관종별" in path.name or "요양기관종별" in path.name):
-            return path
-    return None
+    snapshots = [
+        path for path in RAW_DIR.glob("*.csv")
+        if any(word in path.name for word in keywords)
+        and (kind != "region" or "표시과목" not in path.name)
+    ]
+    snapshots.sort(
+        key=lambda path: ((re.search(r"\d{8}$", path.stem) or [""])[0], path.name),
+        reverse=True,
+    )
+    return ([canonical] if canonical.is_file() else []) + snapshots
 
 def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd.DataFrame, dict]:
     df = _read_csv(path)
@@ -80,14 +77,15 @@ def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd
     selected = code_match | name_match
     matched = df.loc[selected].copy()
     selected_codes = sorted(code.loc[selected].replace("", pd.NA).dropna().unique().tolist())
-    year = matched[year_col].astype(str).str.extract(r"(20\d{2})", expand=False)
+    coverage = df[year_col].str.extract(r"((?:19|20)\d{2})", expand=False)
+    year = coverage.loc[matched.index]
     region_col = _find_col(matched, ["시도", "시도구분", "지역"])
     provider_col = _find_col(matched, ["요양기관종별", "의료기관종별", "기관종별", "종별", "표시과목"])
     field_map = [
         (["환자수"], "patients", "명"),
         (["명세서건수", "명세서청구건수"], "claim_cases", "건"),
         (["의료행위총사용량", "총사용량"], "procedure_volume", "원자료 단위 확인 필요"),
-        (["의료행위청구금액", "진료행위청구금액", "청구금액"], "claimed_amount", "원"),
+        (["의료행위청구금액", "진료행위청구금액", "청구금액", "진료금액"], "claimed_amount", "원"),
     ]
     records = []
     for raw_names, metric, unit in field_map:
@@ -117,6 +115,7 @@ def _hira_to_standard(path: Path, source_label: str, dimension: str) -> tuple[pd
         "columns": [str(c) for c in df.columns],
         "warning": None if len(matched) else "도수치료 코드(MX122, KR001~KR006) 또는 행위명 '도수치료'가 원자료에서 발견되지 않았습니다."
     }
+    diagnostics["periods"] = sorted(coverage.dropna().unique().tolist())
     return pd.DataFrame(records), diagnostics
 
 def load_source() -> tuple[pd.DataFrame, list[dict]]:
@@ -138,12 +137,17 @@ def load_source() -> tuple[pd.DataFrame, list[dict]]:
         ("specialty", "HIRA 의원급 표시과목별 행위 통계"),
         ("provider", "HIRA 의료행위별 의료기관 종별 건강보험 진료 통계"),
     ]:
-        path = _find_source_file(kind)
-        if path:
+        included_periods = set()
+        for path in _find_source_files(kind):
             frame, diagnostic = _hira_to_standard(path, label, kind)
+            new_periods = set(diagnostic["periods"]) - included_periods
+            included_periods.update(new_periods)
+            retained = frame[frame["period"].isin(new_periods)] if not frame.empty else frame
+            diagnostic["included_periods"] = sorted(new_periods)
+            diagnostic["included_observations"] = len(retained)
             diagnostics.append(diagnostic)
-            if not frame.empty:
-                frames.append(frame)
+            if not retained.empty:
+                frames.append(retained)
     frames = [f for f in frames if not f.empty]
     combined = pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame(columns=sorted(REQUIRED | set(OPTIONAL)))
     return combined, diagnostics
